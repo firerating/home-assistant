@@ -16,7 +16,7 @@ community. Add it again for another community.
 
 ## What it adds (per community)
 - **Fire rating** sensor: the level's name, with its colour (`color`, `rgb_color`), what is and isn't allowed, the
-  note, since when, who issued it and a details link as attributes.
+  department's footer, the note, since when, who issued it and a details link as attributes.
 - **Level** sensor (1 is lowest) and **Danger** sensor (low, moderate, high, extreme: the same in every community).
 - **Fire season** binary sensor.
 - **Dial**, **Scale** and **Card** pictures (Scale and Card are off until you enable them).

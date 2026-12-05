@@ -91,7 +91,8 @@ variables:
     {% if attrs.status != 'active' %}{{ issued_by }}: {{ label }}.
     {%- else %}{{ issued_by }} changed the fire rating to {{ label }}{% if was_active %} (was {{ previous }}){% endif %}.
     {%- if attrs.not_allowed %} Not allowed: {{ attrs.not_allowed | join(', ') }}.{% endif %}
-    {%- if attrs.note %} {{ attrs.note }}{% endif %}{% endif %}
+    {%- if attrs.note %} {{ attrs.note }}{% endif %}
+    {%- if attrs.footer %} {{ attrs.footer }}{% endif %}{% endif %}
 condition:
   - condition: template
     value_template: "{{ changed and (when == 'every' or went_up) }}"

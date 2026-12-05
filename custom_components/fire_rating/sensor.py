@@ -48,6 +48,7 @@ class RatingSensor(FireRatingEntity, SensorEntity):
             "note": r.get("note"),
             "not_allowed": r.get("notAllowed") or [],
             "allowed": r.get("allowed") or [],
+            "footer": r.get("footer"),
             "details_url": r.get("detailsUrl"),
             "issued_by": community.get("issuingBody"),
             "live": self.coordinator.connected,
