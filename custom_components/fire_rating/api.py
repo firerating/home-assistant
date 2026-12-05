@@ -34,6 +34,17 @@ class FireRatingApi:
         lang = f"?lang={quote(language)}" if language else ""
         return await self._get(f"/v1/communities/{quote(slug)}/rating{lang}")
 
+    async def live_rating(self, slug: str, change_id: str, language: str | None) -> dict[str, Any] | None:
+        """The rating at an announced change's own address, which no cache holds before the publish (so it's
+        fresh at once, unlike /rating while the CDN purge spreads). None when a newer change has replaced it."""
+        lang = f"?lang={quote(language)}" if language else ""
+        try:
+            return await self._get(f"/v1/communities/{quote(slug)}/rating/live/{quote(change_id)}{lang}")
+        except FireRatingError as err:
+            if "answered 404" in str(err):
+                return None
+            raise
+
     def picture_url(self, slug: str, style: str, language: str | None, change_id: str | None = None) -> str:
         """The rating picture (PNG) as the website and signs show it. With a change id, at that change's own
         address, which no cache holds before the publish, so a new rating's picture is fresh at once."""

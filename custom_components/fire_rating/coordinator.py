@@ -78,7 +78,9 @@ class FireRatingCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             kinds.append("season_ended")
         if not kinds:
             return
-        device = dr.async_get(self.hass).async_get_device(identifiers={(DOMAIN, self.slug)})
+        # The entry's own device (one per entry): no lookup by identifier, which Home Assistant is deprecating.
+        devices = dr.async_entries_for_config_entry(dr.async_get(self.hass), self.config_entry.entry_id)
+        device = devices[0] if devices else None
         for kind in kinds:
             self.hass.bus.async_fire(
                 EVENT_RATING_CHANGED,
@@ -106,7 +108,7 @@ class FireRatingCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         wait = RECONNECT_FIRST
                         self.async_update_listeners()   # "live" shows at once
                     if change:
-                        await self.async_refresh()
+                        await self._read_change(change)
                 # The server closed it (its time limit): reconnect straight away, and catch anything missed.
                 self._set_connected(False)
                 await self.async_refresh()
@@ -116,6 +118,20 @@ class FireRatingCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 _LOGGER.debug("Fire Rating live connection for %s: %s; retrying in %s s", self.slug, err, wait)
                 await asyncio.sleep(wait)
                 wait = min(wait * 2, RECONNECT_MAX)
+
+    async def _read_change(self, change_id: str) -> None:
+        """An announced change, read at its own address so the CDN's copy of /rating (up to a minute old after a
+        publish) can't hide it. Replaced already, or unreadable: read /rating as usual."""
+        try:
+            data = await self.api.live_rating(self.slug, change_id, self.language)
+        except FireRatingError as err:
+            _LOGGER.debug("Fire Rating change %s for %s: %s", change_id, self.slug, err)
+            data = None
+        if data is None:
+            await self.async_refresh()
+            return
+        self._announce(self.data, data)
+        self.async_set_updated_data(data)
 
     def _set_connected(self, connected: bool) -> None:
         self.connected = connected
