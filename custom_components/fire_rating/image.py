@@ -38,8 +38,10 @@ class RatingPicture(FireRatingEntity, ImageEntity):
         shown = (self.rating.get("changeId"), self.status)
         if shown != self._shown:
             self._shown = shown
+            # In season, the change's own address: fresh the moment it's published, not after the CDN purge.
+            live = self.rating.get("changeId") if self.status == "ACTIVE" else None
             self._attr_image_url = self.coordinator.api.picture_url(
-                self.coordinator.slug, self._style, self.coordinator.language
+                self.coordinator.slug, self._style, self.coordinator.language, live
             )
             self._attr_image_last_updated = dt_util.utcnow()
             self._cached_image = None

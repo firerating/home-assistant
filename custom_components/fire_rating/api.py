@@ -34,10 +34,12 @@ class FireRatingApi:
         lang = f"?lang={quote(language)}" if language else ""
         return await self._get(f"/v1/communities/{quote(slug)}/rating{lang}")
 
-    def picture_url(self, slug: str, style: str, language: str | None) -> str:
-        """The rating picture (PNG) as the website and signs show it."""
+    def picture_url(self, slug: str, style: str, language: str | None, change_id: str | None = None) -> str:
+        """The rating picture (PNG) as the website and signs show it. With a change id, at that change's own
+        address, which no cache holds before the publish, so a new rating's picture is fresh at once."""
         lang = f"&lang={quote(language)}" if language else ""
-        return f"{self.base}/v1/communities/{quote(slug)}/rating.png?style={quote(style)}{lang}"
+        path = f"rating/live/{quote(change_id)}.png" if change_id else "rating.png"
+        return f"{self.base}/v1/communities/{quote(slug)}/{path}?style={quote(style)}{lang}"
 
     async def events(self, slug: str) -> AsyncIterator[str]:
         """The community's live announcements: yields "" once connected, then each new change's id as it's
