@@ -1,0 +1,124 @@
+blueprint:
+  name: Announce fire rating changes
+  description: >-
+    When the fire department changes your community's fire rating, sends a notification to your phones
+    and, optionally, speaks it on a speaker. Choose whether to announce every change or only when it goes up.
+  domain: automation
+  source_url: https://github.com/firerating/home-assistant/blob/main/blueprints/automation/fire_rating/announce_rating.yaml
+  input:
+    rating:
+      name: Fire rating
+      description: The "Fire rating" sensor of your community.
+      selector:
+        entity:
+          filter:
+            - integration: fire_rating
+              domain: sensor
+    when:
+      name: Announce
+      default: every
+      selector:
+        select:
+          options:
+            - label: Every change
+              value: every
+            - label: Only when it goes up
+              value: up
+    notify:
+      name: Notify these phones
+      description: Notify actions, such as notify.mobile_app_pixel (leave empty for none).
+      default: []
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options: []
+    speakers:
+      name: Speak it on
+      description: Speakers that play text-to-speech (leave empty for none).
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: media_player
+    tts:
+      name: Text-to-speech engine
+      description: Needed only for speakers, for example tts.google_translate_en_com or tts.home_assistant_cloud.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: tts
+    quiet_start:
+      name: No speaking from
+      description: Notifications still go; speakers stay silent between these times.
+      default: "22:00:00"
+      selector:
+        time: {}
+    quiet_end:
+      name: No speaking until
+      default: "07:00:00"
+      selector:
+        time: {}
+
+mode: queued
+max: 3
+
+trigger:
+  - trigger: state
+    entity_id: !input rating
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown]
+
+variables:
+  when: !input when
+  notify: !input notify
+  speakers: !input speakers
+  tts_engine: !input tts
+  label: "{{ trigger.to_state.state }}"
+  previous: "{{ trigger.from_state.state }}"
+  attrs: "{{ dict(trigger.to_state.attributes) }}"
+  was_active: "{{ trigger.from_state.attributes.status == 'active' }}"
+  went_up: "{{ (trigger.to_state.attributes.position or 0) > (trigger.from_state.attributes.position or 0) }}"
+  changed: >-
+    {{ trigger.to_state.attributes.since != trigger.from_state.attributes.since
+       or trigger.to_state.state != trigger.from_state.state }}
+  issued_by: "{{ attrs.issued_by or 'The fire department' }}"
+  link: "{{ attrs.details_url or '' }}"
+  title: "Fire rating: {{ label }}"
+  message: >-
+    {% if attrs.status != 'active' %}{{ issued_by }}: {{ label }}.
+    {%- else %}{{ issued_by }} changed the fire rating to {{ label }}{% if was_active %} (was {{ previous }}){% endif %}.
+    {%- if attrs.not_allowed %} Not allowed: {{ attrs.not_allowed | join(', ') }}.{% endif %}
+    {%- if attrs.note %} {{ attrs.note }}{% endif %}{% endif %}
+condition:
+  - condition: template
+    value_template: "{{ changed and (when == 'every' or went_up) }}"
+
+action:
+  - repeat:
+      for_each: "{{ notify }}"
+      sequence:
+        - action: "{{ repeat.item if repeat.item.startswith('notify.') else 'notify.' ~ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+            data:
+              url: "{{ link }}"
+              clickAction: "{{ link }}"
+  - if:
+      - condition: template
+        value_template: "{{ speakers | count > 0 and tts_engine != '' }}"
+      - condition: time
+        after: !input quiet_end
+        before: !input quiet_start
+    then:
+      - action: tts.speak
+        continue_on_error: true
+        target:
+          entity_id: "{{ tts_engine }}"
+        data:
+          media_player_entity_id: "{{ speakers }}"
+          message: "{{ message }}"

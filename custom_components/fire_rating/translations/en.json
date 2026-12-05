@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your community",
+        "description": "Fire Rating shows your fire department's current fire danger rating. Choose your province or territory.",
+        "data": {
+          "region": "Province or territory"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "For testing only.",
+            "data": {
+              "server": "Server"
+            }
+          }
+        }
+      },
+      "community": {
+        "title": "Your community",
+        "data": {
+          "community": "Community"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This community is already added.",
+      "cannot_connect": "Fire Rating can't be reached. Try again in a moment.",
+      "no_communities": "No community in this province or territory uses Fire Rating yet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Language",
+        "data": {
+          "language": "Language of the rating"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "rating": {
+        "name": "Fire rating"
+      },
+      "level": {
+        "name": "Level"
+      },
+      "danger": {
+        "name": "Danger",
+        "state": {
+          "low": "Low",
+          "moderate": "Moderate",
+          "high": "High",
+          "extreme": "Extreme"
+        }
+      }
+    },
+    "binary_sensor": {
+      "in_season": {
+        "name": "Fire season"
+      }
+    },
+    "image": {
+      "picture_dial": {
+        "name": "Dial"
+      },
+      "picture_scale": {
+        "name": "Scale"
+      },
+      "picture_card": {
+        "name": "Card"
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "changed": "Fire rating changed",
+      "went_up": "Fire rating went up",
+      "went_down": "Fire rating went down",
+      "season_started": "Fire season started",
+      "season_ended": "Fire season ended"
+    }
+  }
+}

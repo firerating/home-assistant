@@ -1,0 +1,167 @@
+blueprint:
+  name: Light follows the fire rating
+  description: >-
+    Turns lights to the colour of your community's fire rating whenever the fire department changes it,
+    and once a day when quiet hours end. Use the department's own level colours, or the same four
+    colours everywhere (green, yellow, orange, red by danger). Optionally flash when the rating goes up.
+  domain: automation
+  source_url: https://github.com/firerating/home-assistant/blob/main/blueprints/automation/fire_rating/light_follows_rating.yaml
+  input:
+    rating:
+      name: Fire rating
+      description: The "Fire rating" sensor of your community.
+      selector:
+        entity:
+          filter:
+            - integration: fire_rating
+              domain: sensor
+    lights:
+      name: Lights
+      selector:
+        target:
+          entity:
+            - domain: light
+    colours:
+      name: Colours
+      default: department
+      selector:
+        select:
+          options:
+            - label: The fire department's own level colours
+              value: department
+            - label: Standard (green, yellow, orange, red by danger)
+              value: standard
+    brightness:
+      name: Brightness
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    only_if_on:
+      name: Only lights that are already on
+      description: Leave lights that are off alone, so a change at night doesn't turn them on.
+      default: false
+      selector:
+        boolean: {}
+    quiet_start:
+      name: Quiet hours start
+      description: No changes between these times; the lights catch up when quiet hours end.
+      default: "22:00:00"
+      selector:
+        time: {}
+    quiet_end:
+      name: Quiet hours end
+      default: "07:00:00"
+      selector:
+        time: {}
+    off_season:
+      name: Off season or no rating
+      default: nothing
+      selector:
+        select:
+          options:
+            - label: Leave the lights as they are
+              value: nothing
+            - label: Turn the lights off
+              value: "off"
+            - label: Warm white
+              value: white
+    flash:
+      name: Flash when the rating goes up
+      default: false
+      selector:
+        boolean: {}
+
+mode: queued
+max: 3
+
+trigger:
+  - trigger: state
+    entity_id: !input rating
+    id: change
+  - trigger: time
+    at: !input quiet_end
+    id: morning
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  rating: !input rating
+  colours: !input colours
+  brightness: !input brightness
+  only_if_on: !input only_if_on
+  off_season: !input off_season
+  flash: !input flash
+  lights_input: !input lights
+  status: "{{ state_attr(rating, 'status') }}"
+  standard:
+    low: [76, 175, 80]
+    moderate: [255, 193, 7]
+    high: [255, 112, 0]
+    extreme: [211, 47, 47]
+  colour: >-
+    {% if colours == 'standard' %}{{ standard.get(state_attr(rating, 'generic_level') or '', none) }}
+    {% else %}{{ state_attr(rating, 'rgb_color') }}{% endif %}
+  went_up: >-
+    {{ trigger.id == 'change' and trigger.from_state is not none
+       and (trigger.to_state.attributes.position or 0) > (trigger.from_state.attributes.position or 0) }}
+
+condition:
+  - condition: template
+    value_template: "{{ states(rating) not in ['unavailable', 'unknown'] }}"
+  - condition: or
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.id == 'morning' }}"
+      - condition: time
+        after: !input quiet_end
+        before: !input quiet_start
+
+action:
+  - if:
+      - condition: template
+        value_template: "{{ status != 'active' or colour in [none, '', 'None'] }}"
+    then:
+      - choose:
+          - conditions: "{{ off_season == 'off' }}"
+            sequence:
+              - action: light.turn_off
+                target: !input lights
+          - conditions: "{{ off_season == 'white' }}"
+            sequence:
+              - action: light.turn_on
+                target: !input lights
+                data:
+                  color_temp_kelvin: 2700
+                  brightness_pct: "{{ brightness }}"
+      - stop: Off season or no rating
+  - variables:
+      targets: >-
+        {% set ids = lights_input.entity_id if lights_input.entity_id is defined else [] %}
+        {% set ids = [ids] if ids is string else ids %}
+        {% set ids = ids + (lights_input.area_id | default([]) | map('area_entities') | sum(start=[]) | select('match', 'light\\.') | list if lights_input.area_id is defined else []) %}
+        {% set ids = ids + (lights_input.device_id | default([]) | map('device_entities') | sum(start=[]) | select('match', 'light\\.') | list if lights_input.device_id is defined else []) %}
+        {{ (ids | select('is_state', 'on') | list) if only_if_on else ids }}
+  - condition: template
+    value_template: "{{ targets | count > 0 }}"
+  - if:
+      - condition: template
+        value_template: "{{ flash and went_up }}"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          rgb_color: "{{ colour }}"
+          brightness_pct: 100
+          flash: short
+      - delay: 3
+  - action: light.turn_on
+    target:
+      entity_id: "{{ targets }}"
+    data:
+      rgb_color: "{{ colour }}"
+      brightness_pct: "{{ brightness }}"

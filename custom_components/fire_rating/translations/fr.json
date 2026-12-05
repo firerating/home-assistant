@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Votre collectivité",
+        "description": "Fire Rating affiche la cote de danger d’incendie de votre service d’incendie. Choisissez votre province ou territoire.",
+        "data": {
+          "region": "Province ou territoire"
+        },
+        "sections": {
+          "advanced": {
+            "name": "Avancé",
+            "description": "Pour tester seulement.",
+            "data": {
+              "server": "Serveur"
+            }
+          }
+        }
+      },
+      "community": {
+        "title": "Votre collectivité",
+        "data": {
+          "community": "Collectivité"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Cette collectivité est déjà ajoutée.",
+      "cannot_connect": "Fire Rating est injoignable. Réessayez dans un moment.",
+      "no_communities": "Aucune collectivité de cette province ou de ce territoire n’utilise encore Fire Rating."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Langue",
+        "data": {
+          "language": "Langue de la cote"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "rating": {
+        "name": "Cote d’incendie"
+      },
+      "level": {
+        "name": "Niveau"
+      },
+      "danger": {
+        "name": "Danger",
+        "state": {
+          "low": "Faible",
+          "moderate": "Modéré",
+          "high": "Élevé",
+          "extreme": "Extrême"
+        }
+      }
+    },
+    "binary_sensor": {
+      "in_season": {
+        "name": "Saison des feux"
+      }
+    },
+    "image": {
+      "picture_dial": {
+        "name": "Cadran"
+      },
+      "picture_scale": {
+        "name": "Échelle"
+      },
+      "picture_card": {
+        "name": "Carte"
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "changed": "La cote d’incendie a changé",
+      "went_up": "La cote d’incendie a monté",
+      "went_down": "La cote d’incendie a baissé",
+      "season_started": "La saison des feux a commencé",
+      "season_ended": "La saison des feux est terminée"
+    }
+  }
+}
